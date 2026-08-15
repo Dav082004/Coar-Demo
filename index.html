@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Prompts: Startup AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --input: #f8fafc;
+    --text: #0f172a;
+    --muted: #64748b;
+    --cyan: #0891b2;
+    --purple: #7c3aed;
+    --pink: #db2777;
+    --green: #16a34a;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+  }
+
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  /* ---------- HEADER ---------- */
+  header { text-align: center; margin-bottom: 26px; }
+  header h1 {
+    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  header p { color: var(--muted); font-size: 1rem; max-width: 640px; margin: 0 auto; }
+
+  /* ---------- FORM ---------- */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .field input,
+  .field select {
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    padding: 11px 13px;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field select { cursor: pointer; }
+  .field input::placeholder { color: #94a3b8; }
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.12);
+  }
+
+  .form-subtitle {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--pink);
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--muted);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-family: inherit;
+    padding: 4px 11px;
+    transition: all 0.15s;
+  }
+  .chip:hover { border-color: #94a3b8; color: var(--text); }
+  .chip.active {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
+  }
+
+  .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-example { background: #0f172a; color: #fff; }
+  .btn-example:hover { background: #1e293b; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: #94a3b8; }
+
+  /* ---------- CARDS ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card.wide { grid-column: 1 / -1; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  .phase {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, white);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .card h3 { font-size: 1.05rem; }
+  .card .desc { color: var(--muted); font-size: 0.88rem; }
+
+  .prompt-box {
+    width: 100%;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    padding: 11px;
+    resize: vertical;
+    min-height: 150px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .prompt-box:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .hint { font-size: 0.78rem; color: #94a3b8; }
+
+  .copy-btn {
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 10px;
+    color: #fff;
+    background: var(--accent);
+    transition: background 0.15s, transform 0.1s;
+  }
+  .copy-btn:hover { filter: brightness(1.08); }
+  .copy-btn:active { transform: translateY(1px); }
+  .copy-btn.copied { background: var(--green) !important; }
+
+  footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    margin-top: 30px;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .form-card { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🚀 Generador de Prompts: Startup AI</h1>
+      <p>Escribe tu problemática y el nombre de tu startup. Obtendrás los 3 prompts listos para tus fases: Deep Search, tu Gem y Lovable.</p>
+    </header>
+
+    <section class="form-card">
+      <div class="field">
+        <label for="problem">1. ¿Qué problemática vas a solucionar?</label>
+        <input type="text" id="problem" placeholder="Ej: la contaminación del agua en los ríos de Lima" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="startupName">2. Nombre de tu Startup / Agente:</label>
+        <input type="text" id="startupName" placeholder="Ej: AquaGuard" autocomplete="off">
+      </div>
+      <div class="field full">
+        <label for="gemUrl">3. Link de tu Gem (para el prompt de Lovable):</label>
+        <input type="text" id="gemUrl" placeholder="Ej: https://gemini.google.com/app/12345..." autocomplete="off">
+      </div>
+
+      <div class="form-subtitle">🎨 Personaliza tu Landing Page (Lovable) — esto cuenta para innovación y creatividad</div>
+      <div class="field">
+        <label for="estilo">4. Estilo visual:</label>
+        <input type="text" id="estilo" value="moderno y minimalista" placeholder="Elige un ejemplo o escribe el tuyo..." autocomplete="off">
+        <div class="chips" id="chips-estilo"></div>
+      </div>
+      <div class="field">
+        <label for="tono">5. Tono del mensaje:</label>
+        <input type="text" id="tono" value="inspirador y cercano" placeholder="Elige un ejemplo o escribe el tuyo..." autocomplete="off">
+        <div class="chips" id="chips-tono"></div>
+      </div>
+      <div class="field full">
+        <label for="colores">6. Colores / paleta (opcional):</label>
+        <input type="text" id="colores" placeholder="Elige un ejemplo o escribe el tuyo..." autocomplete="off">
+        <div class="chips" id="chips-colores"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-example" id="btnExample">✨ Llenar con ejemplo</button>
+        <button type="button" class="btn btn-ghost" id="btnClear">🗑️ Limpiar todo</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card" data-card="gemini" style="--accent: var(--cyan);">
+        <span class="phase">Fase 1 · Deep Search</span>
+        <h3>🔍 Deep Search · Gemini</h3>
+        <p class="desc">Investiga y valida tu idea con datos reales de Perú y genera tu guía de 3 pasos para tu comunidad.</p>
+        <textarea class="prompt-box" spellcheck="false" aria-label="Prompt de Gemini"></textarea>
+        <p class="hint">✏️ Edítalo libremente: tus variables se actualizan solas arriba.</p>
+        <button type="button" class="copy-btn" onclick="copyPrompt(this)">📋 Copiar Prompt</button>
+      </div>
+
+      <div class="card" data-card="gems" style="--accent: var(--purple);">
+        <span class="phase">Fase 2 · Tu Gem</span>
+        <h3>🤖 Instrucción para tu Gem · Gems</h3>
+        <p class="desc">Define quién es tu Gem y cómo responde usando solo la información de tu documento.</p>
+        <textarea class="prompt-box" spellcheck="false" aria-label="Prompt de Gems"></textarea>
+        <p class="hint">✏️ Edítalo libremente: tus variables se actualizan solas arriba.</p>
+        <button type="button" class="copy-btn" onclick="copyPrompt(this)">📋 Copiar Prompt</button>
+      </div>
+
+      <div class="card wide" data-card="lovable" style="--accent: var(--pink);">
+        <span class="phase">Fase 3 · Landing</span>
+        <h3>🚀 Landing Page · Lovable</h3>
+        <p class="desc">Genera tu página web de alto impacto con tu propio estilo, tono y colores. La IA propone ideas creativas y el link de tu Gem ya se incluye en el botón.</p>
+        <textarea class="prompt-box" spellcheck="false" aria-label="Prompt de Lovable"></textarea>
+        <p class="hint">✏️ Edítalo libremente: tus variables se actualizan solas arriba.</p>
+        <button type="button" class="copy-btn" onclick="copyPrompt(this)">📋 Copiar Prompt</button>
+      </div>
+    </section>
+
+    <footer>Funciona sin internet · Listo para publicar con GitHub Pages</footer>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var TEMPLATES = {
+    gemini: "Actúa como un investigador experto. Estoy leyendo un artículo sobre {PROBLEMA}. Busca estadísticas reales y actualizadas en Perú sobre este tema y redáctame una guía de 3 pasos simples para que un adolescente pueda ayudar a solucionarlo desde su comunidad. Ponlo en formato de viñetas para poder guardarlo en un documento.",
+    gems: "Eres un experto enfocado en resolver {PROBLEMA}. Te llamas {NOMBRE}. Tu misión es educar a los jóvenes. Cuando alguien te hable, debes saludarlo de manera amigable y luego usar ÚNICAMENTE la información del documento adjunto para responder sus dudas. Si te preguntan algo fuera del documento, diles que tu especialidad es {PROBLEMA}.",
+    lovable: "Crea una Landing Page moderna y de alto impacto para mi proyecto llamado {NOMBRE}. El tema principal es combatir {PROBLEMA}. Estilo visual: {ESTILO}. Tono del mensaje: {TONO}. Colores: {COLORES}. Quiero que destaques en innovación y creatividad: propón una idea original y memorable para presentar esta causa, algo diferente a las páginas típicas, y descríbela con ejemplos de cómo se vería (por ejemplo: un contador de personas ayudadas, una estadística impactante en grande o una sección interactiva creativa). Añade una sección de 'Por qué importa' y un botón central interactivo muy llamativo que diga 'Inicia la Solución' que redirija a esta URL: {URL}. Haz que el diseño sea responsive."
+  };
+
+  var PLACEHOLDERS = {
+    problem: "[PROBLEMA]",
+    startupName: "[NOMBRE]",
+    gemUrl: "[AQUÍ PEGARÁS LA URL DE TU GEM]",
+    estilo: "[ESTILO]",
+    tono: "[TONO]",
+    colores: "[COLORES]"
+  };
+
+  var FIELDS = ["problem", "startupName", "gemUrl", "estilo", "tono", "colores"];
+  var TOKENS = {
+    problem: "PROBLEMA",
+    startupName: "NOMBRE",
+    gemUrl: "URL",
+    estilo: "ESTILO",
+    tono: "TONO",
+    colores: "COLORES"
+  };
+
+  var state = { problem: "", startupName: "", gemUrl: "", estilo: "", tono: "", colores: "" };
+  var TEMPLATE_KEYS = {
+    gemini: ["problem"],
+    gems: ["problem", "startupName"],
+    lovable: ["problem", "startupName", "gemUrl", "estilo", "tono", "colores"]
+  };
+
+  var CHIP_GROUPS = {
+    estilo: [
+      "moderno y minimalista",
+      "futurista y tecnológico",
+      "colorido y juvenil",
+      "elegante y profesional",
+      "oscuro y de alto impacto"
+    ],
+    tono: [
+      "inspirador y cercano",
+      "amigable y divertido",
+      "tecnológico y serio",
+      "urgente y directo"
+    ],
+    colores: [
+      "verde neón y negro",
+      "azul eléctrico y blanco",
+      "naranja y morado",
+      "rojo y dorado",
+      "turquesa y gris oscuro"
+    ]
+  };
+
+  function syncChips(key) {
+    var input = document.getElementById(key).value;
+    var chips = document.getElementById("chips-" + key);
+    Array.prototype.forEach.call(chips.children, function (chip) {
+      chip.classList.toggle("active", chip.dataset.value === input);
+    });
+  }
+
+  function buildChips() {
+    Object.keys(CHIP_GROUPS).forEach(function (key) {
+      var container = document.getElementById("chips-" + key);
+      CHIP_GROUPS[key].forEach(function (value) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.dataset.value = value;
+        btn.textContent = value;
+        btn.addEventListener("click", function () {
+          document.getElementById(key).value = value;
+          applyChange(key);
+          syncChips(key);
+        });
+        container.appendChild(btn);
+      });
+    });
+  }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".prompt-box"));
+
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function autoResize(box) {
+    box.style.height = "auto";
+    box.style.height = box.scrollHeight + "px";
+  }
+
+  function cardKey(box) {
+    return box.closest(".card").dataset.card;
+  }
+
+  function applyChange(key) {
+    var input = document.getElementById(key);
+    var raw = input.value;
+    var newValue = raw === "" ? PLACEHOLDERS[key] : raw;
+    var oldValue = state[key];
+
+    if (oldValue === newValue) return;
+
+    var search = oldValue === "" ? PLACEHOLDERS[key] : oldValue;
+    var re = new RegExp(escapeRegExp(search), "g");
+
+    boxes.forEach(function (box) {
+      if (TEMPLATE_KEYS[cardKey(box)].indexOf(key) === -1) return;
+      re.lastIndex = 0;
+      box.value = box.value.replace(re, function () { return newValue; });
+      autoResize(box);
+    });
+
+    state[key] = newValue;
+  }
+
+  function getDisplayValue(key) {
+    var v = document.getElementById(key).value;
+    return v === "" ? PLACEHOLDERS[key] : v;
+  }
+
+  function renderInitial() {
+    boxes.forEach(function (box) {
+      var text = TEMPLATES[cardKey(box)];
+      FIELDS.forEach(function (key) {
+        text = text.replace(new RegExp("\\{" + TOKENS[key] + "\\}", "g"), function () {
+          return getDisplayValue(key);
+        });
+      });
+      box.value = text;
+      autoResize(box);
+    });
+    FIELDS.forEach(function (key) { state[key] = getDisplayValue(key); });
+  }
+
+  function copyPrompt(btn) {
+    var card = btn.closest(".card");
+    var box = card.querySelector(".prompt-box");
+    var text = box.value;
+
+    box.focus();
+    box.select();
+
+    function done() {
+      btn.textContent = "✅ ¡Copiado!";
+      btn.classList.add("copied");
+      setTimeout(function () {
+        btn.textContent = "📋 Copiar Prompt";
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
+    function fallbackCopy() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function setExample() {
+    document.getElementById("problem").value = "la contaminación del agua en los ríos de Lima";
+    document.getElementById("startupName").value = "AquaGuard";
+    document.getElementById("gemUrl").value = "https://gemini.google.com/app/PEGA-AQUI-TU-LINK";
+    document.getElementById("estilo").value = "futurista y tecnológico";
+    document.getElementById("tono").value = "inspirador y cercano";
+    document.getElementById("colores").value = "verde neón y negro";
+    applyChange("problem");
+    applyChange("startupName");
+    applyChange("gemUrl");
+    applyChange("estilo");
+    applyChange("tono");
+    applyChange("colores");
+  }
+
+  function clearAll() {
+    document.getElementById("problem").value = "";
+    document.getElementById("startupName").value = "";
+    document.getElementById("gemUrl").value = "";
+    document.getElementById("estilo").value = "moderno y minimalista";
+    document.getElementById("tono").value = "inspirador y cercano";
+    document.getElementById("colores").value = "";
+    applyChange("problem");
+    applyChange("startupName");
+    applyChange("gemUrl");
+    applyChange("estilo");
+    applyChange("tono");
+    applyChange("colores");
+  }
+
+  document.getElementById("problem").addEventListener("input", function () { applyChange("problem"); });
+  document.getElementById("startupName").addEventListener("input", function () { applyChange("startupName"); });
+  document.getElementById("gemUrl").addEventListener("input", function () { applyChange("gemUrl"); });
+  document.getElementById("estilo").addEventListener("input", function () { applyChange("estilo"); syncChips("estilo"); });
+  document.getElementById("tono").addEventListener("input", function () { applyChange("tono"); syncChips("tono"); });
+  document.getElementById("colores").addEventListener("input", function () { applyChange("colores"); syncChips("colores"); });
+  document.getElementById("btnExample").addEventListener("click", setExample);
+  document.getElementById("btnClear").addEventListener("click", clearAll);
+
+  boxes.forEach(function (box) {
+    box.addEventListener("input", function () { autoResize(box); });
+  });
+
+  buildChips();
+  syncChips("estilo");
+  syncChips("tono");
+  syncChips("colores");
+  renderInitial();
+  window.copyPrompt = copyPrompt;
+})();
+</script>
+</body>
+</html>
